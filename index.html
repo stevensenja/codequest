@@ -42,21 +42,22 @@ input.pw{width:100%;font-size:20px;padding:12px 14px;background:var(--bg);color:
 <!-- Code Quest: one start screen for Grades 6–9. The chosen grade's game is loaded into this page (see boot()). -->
 <section id="home" class="wrap hidden">
   <div class="logo"><div class="ic">🧩</div><div><b>Code Quest</b><span>Coding games for Grades 6–9</span></div></div>
-  <div class="grid">
-    <div class="card">
+  <div class="card" style="max-width:520px;margin:28px auto 0">
       <h2>Join a game</h2><p class="soft">Type the code from your teacher's screen.</p>
       <input id="code" class="code" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off">
       <button class="btn" id="joinBtn" style="width:100%;margin-top:16px;font-size:20px;padding:14px">Join ▶</button>
       <div class="err" id="joinErr"></div>
-    </div>
-    <div class="card">
-      <h2>Practise on your own</h2><p class="soft">Pick your grade, then what to practise.</p>
-      <div class="grades" id="sGrades"></div>
-      <div class="step hidden" id="sTopicStep"><label>What to practise</label><div class="chips" id="sTopics"></div></div>
-      <button class="btn blue hidden" id="soloBtn" style="width:100%;margin-top:18px;font-size:19px">Start practising ▶</button>
-    </div>
   </div>
-  <div class="foot"><a href="#host">Teacher</a></div>
+</section>
+
+<!-- practice: only through a grade's own link, e.g. …/codequest/#practice8 (shows that grade only) -->
+<section id="practice" class="wrap hidden">
+  <div class="logo"><div class="ic">🧩</div><div><b>Code Quest · Practice</b><span id="pSub"></span></div></div>
+  <div class="card" style="max-width:620px;margin:28px auto 0">
+    <h2>Practise on your own</h2><p class="soft" id="pText">Choose what to practise. Your progress is saved on this computer.</p>
+    <div class="chips" id="sTopics"></div>
+    <button class="btn blue hidden" id="soloBtn" style="width:100%;margin-top:18px;font-size:19px">Start practising ▶</button>
+  </div>
 </section>
 
 <section id="lock" class="wrap hidden">
@@ -100,7 +101,7 @@ const $ = (id) => document.getElementById(id);
 const GNAME = { 6: "Excel · Scratch · Python", 7: "HTML & CSS", 8: "HTML, CSS & JS", 9: "Python" };
 // topics: [label, tag to keep (null = every level)]
 const TOPICS = { 6: [["Everything (mixed)", null], ["Excel", "Excel"], ["Scratch", "Scratch"], ["Python", "Python"]], 7: [["All levels", null]], 8: [["All levels", null]], 9: [["All levels", null]] };
-const show = (id) => ["home", "lock", "setup"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+const show = (id) => ["home", "practice", "lock", "setup"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
 const ss = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => sessionStorage.setItem(k, JSON.stringify(v)) };
 
 // Load one grade's game into this page. cfg goes to the game as sessionStorage "cq_boot".
@@ -143,11 +144,15 @@ function topicChips(box, g, onPick) {
 }
 const levelsFor = (g, tag) => META[g].map((m, i) => i).filter((i) => !tag || META[g][i].tag === tag);
 
-// practice
+// practice (only reached through #practice6 … #practice9)
 let sG = 0, sT = null;
-gradeButtons($("sGrades"), (g) => { sG = g; sT = null; $("sTopicStep").classList.remove("hidden"); $("soloBtn").classList.add("hidden");
+function practice(g) {
+  sG = g; sT = null; show("practice"); $("soloBtn").classList.add("hidden");
+  $("pSub").textContent = `Grade ${g} · ${GNAME[g]}`;
   topicChips($("sTopics"), g, (t) => { sT = t; $("soloBtn").classList.remove("hidden"); });
-  if (TOPICS[g].length === 1) $("sTopics").firstElementChild.click(); });
+  $("sTopics").classList.toggle("hidden", TOPICS[g].length === 1);
+  if (TOPICS[g].length === 1) $("sTopics").firstElementChild.click();
+}
 $("soloBtn").onclick = () => { const lv = sT[1] ? levelsFor(sG, sT[1]) : null; boot(sG, { solo: true, levels: lv, teach: 0, label: `Grade ${sG} · ${sT[0]}` }, false); };
 
 // ---- teacher
@@ -208,6 +213,8 @@ $("goBtn").onclick = () => {
 
 // ---- start
 function route() {
+  const pg = location.hash.match(/^#practice([6-9])$/);
+  if (pg && GAMES[+pg[1]]) { practice(+pg[1]); return; }
   if (location.hash === "#host") { if (sessionStorage.getItem("host_ok") === HOST_HASH) setup(); else { show("lock"); setTimeout(() => $("pw").focus(), 50); } }
   else show("home");
 }
